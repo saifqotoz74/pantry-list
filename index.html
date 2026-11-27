@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pantry List</title>
+<style>body{font:16px system-ui,sans-serif;max-width:680px;margin:1rem auto;padding:0 1rem}table{width:100%;border-collapse:collapse}td,th{padding:.3rem;text-align:left}input,select{padding:.35rem;font-size:1rem;box-sizing:border-box}button{padding:.35rem .7rem;font-size:1rem}.add input{width:30%}.add input.n{width:16%}</style></head><body>
+<h1>Pantry List</h1>
+<p>Track what you have. Set a par level (how many you want on hand). Anything below par lands on the shopping list with how many to buy.</p>
+<div class="add"><input id="name" placeholder="Item"><select id="loc"><option>Pantry</option><option>Fridge</option><option>Freezer</option></select> <input class="n" id="qty" type="number" min="0" placeholder="Have"> <input class="n" id="par" type="number" min="0" placeholder="Par"> <button id="add">Add</button></div>
+<h2>Inventory</h2><table><thead><tr><th>Item</th><th>Where</th><th>Have</th><th>Par</th><th></th></tr></thead><tbody id="inv"></tbody></table>
+<h2>Shopping list</h2><ul id="shop"></ul>
+<script src="pantry.js"></script>
+<script>
+let items = JSON.parse(localStorage.getItem("pantry") || "[]");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function render() {
+  localStorage.setItem("pantry", JSON.stringify(items));
+  document.getElementById("inv").innerHTML = items.map((i, n) => "<tr><td>" + esc(i.name) + "</td><td>" + esc(i.location) + "</td><td>" + i.qty + ' <button data-n="' + n + '" data-d="-1">-</button><button data-n="' + n + '" data-d="1">+</button></td><td>' + i.par + '</td><td><button data-n="' + n + '" data-del="1">x</button></td></tr>').join("");
+  const s = shoppingList(items);
+  document.getElementById("shop").innerHTML = s.length ? s.map((x) => "<li>" + esc(x.name) + " x" + x.buy + " <small>(" + esc(x.location) + ")</small></li>").join("") : "<li>Nothing needed.</li>";
+}
+document.getElementById("add").onclick = () => {
+  const name = document.getElementById("name").value.trim();
+  if (!name) return;
+  items.push({ name, location: document.getElementById("loc").value, qty: +document.getElementById("qty").value || 0, par: +document.getElementById("par").value || 1 });
+  document.getElementById("name").value = ""; render();
+};
+document.getElementById("inv").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const n = +b.dataset.n;
+  if (b.dataset.del) items.splice(n, 1); else items = adjust(items, n, +b.dataset.d);
+  render();
+};
+render();
+</script></body></html>
